@@ -55,17 +55,7 @@ def main():
         maximum = len(scores)
         st.header('검사 결과 / Test results')
         st.metric('총점 / Total score', f'{total} / {maximum}')
-        st.progress(total / maximum)
-        st.markdown(f'**정답률 / Accuracy: {100 * total / maximum:.1f}%**')
-        for col, p in zip(st.columns(len(TEXTS)), range(len(TEXTS))):
-            ids = [i for passage, i, _, _ in items() if passage == p]
-            col.metric(f'지문 / Passage {p+1}', f'{sum(scores[i] for i in ids)} / {len(ids)}')
-        answered = sum(any(c != "□" for c in v) for v in ss.answers.values())
-        minutes, seconds = divmod(ss.elapsed, 60)
-        st.write(f'응답 문항 수 / Answered: {answered} / {maximum}')
-        st.write(f'소요 시간 / Duration: {minutes}분 {seconds}초 ({minutes}m {seconds}s)')
-        st.caption('잠정 정답표 기반 이분형 자동 채점입니다. / Provisional exact-answer scoring; no partial credit.')
-        st.caption('결과는 현재 세션에만 표시되며 서버에 영구 저장되지 않습니다. / Results are not permanently stored.')
+        st.metric('정답률 / Accuracy', f'{100 * total / maximum:.1f}%')
         if st.button('다시 처음으로 / Start over', type='primary'):
             for key in ('pid', 'answers', 'elapsed', 'started', 'run_id'):
                 ss.pop(key, None)
@@ -73,6 +63,7 @@ def main():
             ss.run_id = str(uuid.uuid4())
             ss.started = time.time()
             st.rerun()
-    st.divider(); st.caption('Adapted from Lee-Ellis (2009), Language Testing, 26(2), 245–274. Two passages from the supplied HTML. DOI: 10.1177/0265532208101007.')
+    if ss.phase == 'test':
+        st.divider(); st.caption('Adapted from Lee-Ellis (2009), Language Testing, 26(2), 245–274. Two passages from the supplied HTML. DOI: 10.1177/0265532208101007.')
 
 if __name__=='__main__': main()
