@@ -39,7 +39,7 @@ def main():
         ss.run_id = str(uuid.uuid4())
         ss.started = time.time()
     if ss.phase == 'test':
-        st.markdown('두 개의 글을 읽고 빈칸에 빠진 글자를 입력하세요. 각 칸에 한글 한 음절씩 입력하세요. 모르는 문항은 비워 두어도 됩니다. / Read both passages and enter one Korean syllable per box. You may leave unknown answers blank.')
+        st.markdown('두 개의 글을 읽고 빈칸에 빠진 글자를 입력하세요. 각 칸에 한글 한 음절씩 입력하세요. 키보드의 **Tab** 키를 누르면 다음 음절 입력 칸으로 이동합니다. 모르는 문항은 비워 두어도 됩니다. / Read both passages and enter one Korean syllable per box. Press the **Tab** key to move to the next syllable box. You may leave unknown answers blank.')
         st.info('예시 / Example: 안녕 □ □ □ → 안녕하세요.')
         st.caption('권장 시간 20분 · 답안은 제출 전까지 현재 세션에 유지됩니다. / Suggested time: 20 minutes.')
         st.caption('경과 시간 / Elapsed: %d min' % ((time.time()-ss.started)//60))
