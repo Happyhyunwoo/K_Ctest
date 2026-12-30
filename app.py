@@ -25,13 +25,14 @@ def main():
     ss=st.session_state
     if 'phase' not in ss: ss.phase='intro'
     if ss.phase=='intro':
-        st.markdown('두 개의 글을 읽고 빈칸에 빠진 글자를 입력하세요. 밑줄 하나는 한 음절을 나타냅니다. 모르는 문항은 비워 두어도 됩니다.\n\nRead two passages and supply the missing syllables. Each underscore represents one syllable. Do your best on both passages.')
+        st.markdown('두 개의 글을 읽고 빈칸에 빠진 글자를 입력하세요. 각 입력 칸에 한글 한 음절씩 입력하세요. 밑줄 하나는 한 음절을 나타냅니다. 모르는 문항은 비워 두어도 됩니다.\n\nRead two passages and supply the missing syllables. Enter one Korean syllable in each box. Each underscore represents one syllable. Do your best on both passages.')
         st.info('예시 / Example: 안녕___ → 하세요')
         pid=st.text_input('참가자 코드 / Participant ID',max_chars=80)
         st.caption('권장 시간: 20분 (연구자가 설정한 값) / Suggested time: 20 minutes. Do not enter your name.')
         if st.button('검사 시작 / Start',type='primary',disabled=not pid.strip()):
             ss.pid=pid.strip(); ss.run_id=str(uuid.uuid4()); ss.started=time.time(); ss.phase='test'; st.rerun()
     elif ss.phase=='test':
+        st.markdown('각 칸에 한 음절씩 입력하세요. / Enter one syllable per box.')
         st.caption('권장 시간 20분 · 답안은 제출 전까지 현재 세션에 유지됩니다. / Suggested time: 20 minutes.')
         st.caption('경과 시간 / Elapsed: %d min' % ((time.time()-ss.started)//60))
         with st.form('test'):
@@ -39,13 +40,22 @@ def main():
                 st.subheader(f'지문 / Passage {p+1}')
                 def replace(m): return f' **[{m.group(1).split("_")[1]}]**'+('＿'*int(m.group(2)))
                 st.markdown(re.sub(r'@@(\d_\d+):(\d+)@@',replace,text))
-                for start in range(0,25,5):
-                    cols=st.columns(5)
-                    for col,(_,i,n,k) in zip(cols,[x for x in items() if x[0]==p][start:start+5]):
-                        col.text_input(f'{i.split("_")[1]} ({n}음절)',key='ans_'+i,max_chars=40)
+                passage_items = [x for x in items() if x[0] == p]
+                for start in range(0, 25, 3):
+                    groups = st.columns(3)
+                    for group, (_, i, n, _) in zip(groups, passage_items[start:start+3]):
+                        with group:
+                            st.markdown(f"**{i.split('_')[1]}**")
+                            cells = st.columns([1] * n + [max(1, 5-n)], gap="small")
+                            for j in range(n):
+                                cells[j].text_input(
+                                    f"문항 {i}, 음절 {j+1}",
+                                    key=f"ans_{i}_{j}", max_chars=1,
+                                    label_visibility="collapsed",
+                                )
             submit=st.form_submit_button('최종 제출 / Submit',type='primary')
         if submit:
-            ss.answers={i:ss.get('ans_'+i,'') for _,i,_,_ in items()}
+            ss.answers={i: ''.join(norm(ss.get(f'ans_{i}_{j}', '')) or '□' for j in range(n)) for _,i,n,_ in items()}
             ss.elapsed=int(time.time()-ss.started); ss.phase='done'; st.rerun()
     else:
         st.success('검사가 완료되었습니다. / Thank you for participating.')
@@ -59,7 +69,7 @@ def main():
         for col, p in zip(st.columns(len(TEXTS)), range(len(TEXTS))):
             ids = [i for passage, i, _, _ in items() if passage == p]
             col.metric(f'지문 / Passage {p+1}', f'{sum(scores[i] for i in ids)} / {len(ids)}')
-        answered = sum(bool(norm(v)) for v in ss.answers.values())
+        answered = sum(any(c != "□" for c in v) for v in ss.answers.values())
         minutes, seconds = divmod(ss.elapsed, 60)
         st.write(f'응답 문항 수 / Answered: {answered} / {maximum}')
         st.write(f'소요 시간 / Duration: {minutes}분 {seconds}초 ({minutes}m {seconds}s)')
