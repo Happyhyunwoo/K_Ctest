@@ -34,16 +34,13 @@ def main():
     st.set_page_config(page_title='한국어 C-Test',page_icon='📝',layout='wide')
     st.title('한국어 C-Test | Korean Word Completion')
     ss=st.session_state
-    if 'phase' not in ss: ss.phase='intro'
-    if ss.phase=='intro':
-        st.markdown('두 개의 글을 읽고 빈칸에 빠진 글자를 입력하세요. 각 입력 칸에 한글 한 음절씩 입력하세요. 밑줄 하나는 한 음절을 나타냅니다. 모르는 문항은 비워 두어도 됩니다.\n\nRead two passages and supply the missing syllables. Enter one Korean syllable in each box. Each underscore represents one syllable. Do your best on both passages.')
-        st.info('예시 / Example: 안녕___ → 하세요')
-        pid=st.text_input('참가자 코드 / Participant ID',max_chars=80)
-        st.caption('권장 시간: 20분 (연구자가 설정한 값) / Suggested time: 20 minutes. Do not enter your name.')
-        if st.button('검사 시작 / Start',type='primary',disabled=not pid.strip()):
-            ss.pid=pid.strip(); ss.run_id=str(uuid.uuid4()); ss.started=time.time(); ss.phase='test'; st.rerun()
-    elif ss.phase=='test':
-        st.markdown('각 칸에 한 음절씩 입력하세요. / Enter one syllable per box.')
+    if ss.get('phase') not in ('test', 'done'):
+        ss.phase = 'test'
+        ss.run_id = str(uuid.uuid4())
+        ss.started = time.time()
+    if ss.phase == 'test':
+        st.markdown('두 개의 글을 읽고 빈칸에 빠진 글자를 입력하세요. 각 칸에 한글 한 음절씩 입력하세요. 모르는 문항은 비워 두어도 됩니다. / Read both passages and enter one Korean syllable per box. You may leave unknown answers blank.')
+        st.info('예시 / Example: 안녕 □ □ □ → 안녕하세요.')
         st.caption('권장 시간 20분 · 답안은 제출 전까지 현재 세션에 유지됩니다. / Suggested time: 20 minutes.')
         st.caption('경과 시간 / Elapsed: %d min' % ((time.time()-ss.started)//60))
         result = inline_component()(texts=TEXTS, key=f"inline_{ss.run_id}", default=None)
@@ -69,6 +66,13 @@ def main():
         st.write(f'소요 시간 / Duration: {minutes}분 {seconds}초 ({minutes}m {seconds}s)')
         st.caption('잠정 정답표 기반 이분형 자동 채점입니다. / Provisional exact-answer scoring; no partial credit.')
         st.caption('결과는 현재 세션에만 표시되며 서버에 영구 저장되지 않습니다. / Results are not permanently stored.')
+        if st.button('다시 처음으로 / Start over', type='primary'):
+            for key in ('pid', 'answers', 'elapsed', 'started', 'run_id'):
+                ss.pop(key, None)
+            ss.phase = 'test'
+            ss.run_id = str(uuid.uuid4())
+            ss.started = time.time()
+            st.rerun()
     st.divider(); st.caption('Adapted from Lee-Ellis (2009), Language Testing, 26(2), 245–274. Two passages from the supplied HTML. DOI: 10.1177/0265532208101007.')
 
 if __name__=='__main__': main()
